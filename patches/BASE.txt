@@ -11,7 +11,7 @@ point-version gap with upstream's actively-maintained branch and with ENCORE
 The rebase involved five merge conflicts and uncovered three additional build
 breaks, plus a `build.sh`/`pipefail` tooling issue.
 
-The current Wine series contains 96 files, numbered 0001 through 0098.
+The current Wine series contains 97 files, numbered 0001 through 0099.
 Patches 0027 and 0044 are intentionally absent. The ClickSentinel changes
 once numbered 0066 and 0067 now appear after the gesture patches as 0093
 and 0094, because 0066 through 0068 were held for this GPU series.
@@ -452,3 +452,10 @@ Apply them in sequence with the rest of the series.
   the drag's own motion was delivered there. `WINE_X11_POINTER_FEATURES`
   disables every pointer feature at once for baseline comparisons. See
   `notes/ABLETON-WINE-POINTER-GESTURES.md`.
+- `0099`: release and clear user32's retained OLE drop target when an external
+  Xdnd operation ends through either `Drop` or `DragLeave`. A target may retain
+  the supplied data object, so relying on that object's final release can keep
+  stale drag-and-drop state alive after the operation. This is the focused
+  candidate fix for issue 116. Exact backport of upstream Wine commit
+  `8ca473d0c6aa3b2d2711de4b6d24fe2c85fa6c48`; it applies to the 11.13 base
+  without offsets or adaptation.
