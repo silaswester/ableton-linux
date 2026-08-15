@@ -5,11 +5,13 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=scripts/lib/tsan.sh
 source "$here/scripts/lib/tsan.sh"
 
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/pipeasio-tsan-policy-test.XXXXXX")"
+scratch_parent="${ABLETON_TEST_SCRATCH:-$here/.test-work}"
+mkdir -p -- "$scratch_parent"
+tmp="$(mktemp -d "$scratch_parent/pipeasio-tsan-policy-test.XXXXXX")"
 cleanup()
 {
     case "$tmp" in
-        "${TMPDIR:-/tmp}"/pipeasio-tsan-policy-test.*) rm -rf -- "${tmp:?}" ;;
+        "$scratch_parent"/pipeasio-tsan-policy-test.*) rm -rf -- "${tmp:?}" ;;
         *) printf 'refusing to remove unexpected test path: %s\n' "$tmp" >&2; return 1 ;;
     esac
 }
