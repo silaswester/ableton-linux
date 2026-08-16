@@ -42,7 +42,7 @@ git init -q
 git config gc.auto 0
 git config user.email build@localhost
 git config user.name dist
-git add -A
+git ls-files --others -z | xargs -0 git add --
 git commit -q -m 'base 5c23dd1c'
 
 for p in "$root"/patches/[0-9][0-9][0-9][0-9]-*.patch; do
@@ -58,8 +58,39 @@ git diff --quiet HEAD -- || fail 'patch application left unstaged source changes
 
 grep -F 'IDropTarget_DragLeave( object->drop_target );' dlls/user32/clipboard.c >/dev/null \
     || fail 'applied tree calls DragLeave before terminal leave/drop release'
+python3 - <<'PY' dlls/user32/clipboard.c || fail 'applied tree drop-target cleanup is not in the expected leave/drop paths'
+import re
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+leave = re.search(r'void drag_drop_leave\(void\)\n\{(?P<body>.*?)\n\}', text, re.S)
+drop = re.search(r'DWORD drag_drop_drop\( HWND hwnd \)\n\{(?P<body>.*?)\n    TRACE\("effectRequested', text, re.S)
+if not leave or not drop:
+    raise SystemExit('missing drag_drop_leave or drag_drop_drop body')
+leave_body = leave.group('body')
+drop_body = drop.group('body')
+for needle in (
+    'if (!(object = get_data_object( TRUE ))) return;',
+    'IDropTarget_DragLeave( object->drop_target );',
+    'IDropTarget_Release( object->drop_target );',
+    'object->drop_target = NULL;',
+    'IDataObject_Release( &object->IDataObject_iface );',
+):
+    if needle not in leave_body:
+        raise SystemExit(f'leave path missing {needle}')
+if leave_body.index('IDropTarget_DragLeave( object->drop_target );') > leave_body.index('IDropTarget_Release( object->drop_target );'):
+    raise SystemExit('leave path releases target before DragLeave')
+first_leave = drop_body.find('IDropTarget_DragLeave( object->drop_target );')
+first_release = drop_body.find('IDropTarget_Release( object->drop_target );')
+dropfile = drop_body.find('if (drop_file)')
+clear = drop_body.find('object->drop_target = NULL;', first_release)
+if min(first_leave, first_release, dropfile, clear) < 0:
+    raise SystemExit('drop path missing leave/drop_file/release/clear shape')
+if not (first_leave < dropfile < first_release < clear):
+    raise SystemExit('drop path must keep target through Drop handling, then release and clear it')
+PY
 release_count="$(grep -F 'IDropTarget_Release( object->drop_target );' dlls/user32/clipboard.c | wc -l | tr -d ' ')"
-[ "$release_count" -ge 1 ] || fail 'applied tree releases cached drop target at least once'
+[ "$release_count" -ge 2 ] || fail 'applied tree releases cached drop target in both leave and drop paths'
 null_count="$(grep -F 'object->drop_target = NULL;' dlls/user32/clipboard.c | wc -l | tr -d ' ')"
-[ "$null_count" -ge 1 ] || fail 'applied tree clears cached drop target after release'
+[ "$null_count" -ge 2 ] || fail 'applied tree clears cached drop target in both leave and drop paths'
 ok 'complete Wine patch stack applies cleanly with patch 0099'

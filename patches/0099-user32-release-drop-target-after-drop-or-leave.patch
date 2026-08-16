@@ -43,7 +43,7 @@ index 3c3ba7c..4a05d40 100644
          }
      }
  
-+     if (object->drop_target)
++    if (object->drop_target)
 +    {
 +        IDropTarget_Release( object->drop_target );
 +        object->drop_target = NULL;
