@@ -3,11 +3,13 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 checker="$root/scripts/check-release-build-info.sh"
-tmp="$(mktemp -d /tmp/ableton-release-policy-test.XXXXXX)"
+scratch_parent="${ABLETON_TEST_SCRATCH:-$root/.test-work}"
+mkdir -p -- "$scratch_parent"
+tmp="$(mktemp -d "$scratch_parent/ableton-release-policy-test.XXXXXX")"
 cleanup()
 {
     case "$tmp" in
-        /tmp/ableton-release-policy-test.*) rm -rf -- "${tmp:?}" ;;
+        "$scratch_parent"/ableton-release-policy-test.*) rm -rf -- "${tmp:?}" ;;
         *) printf 'refusing to remove unexpected test path: %s\n' "$tmp" >&2; return 1 ;;
     esac
 }
