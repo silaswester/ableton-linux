@@ -18,8 +18,9 @@ refresh:                      ## refresh the existing Wine prefix (end user)
 uninstall:                    ## remove installed Wine tree + launcher
 	./scripts/installer.sh uninstall --keep-prefix
 
-test:                         ## run installer and launcher lifecycle gates
+test:                         ## run repository test gates
 	./scripts/test-tsan-policy.sh
+	./scripts/test-user32-drop-target-lifetime.sh
 	./scripts/test-release-policy.sh
 	./scripts/test-shortcut-hold.sh
 	./scripts/test-desktop-integration.sh

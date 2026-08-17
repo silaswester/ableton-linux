@@ -63,12 +63,18 @@ Run `./scripts/installer.sh --help` for the complete current command list.
 
 ## Test
 
-Run the repository policy, launcher, installer, and PipeASIO checks:
+Run the repository policy, launcher, installer, patch-provenance, and PipeASIO checks:
 
 ```bash
 make check
 make test
 ```
+
+`make test` also checks the Wine patch 0099 provenance and verifies that the
+backport applies cleanly to the pinned Wine source archive. Those deterministic
+source checks preserve the link to Wine commit
+`8ca473d0c6aa3b2d2711de4b6d24fe2c85fa6c48`; they do not prove issue 116 is
+resolved at Live runtime.
 
 `make check` inspects the pointer changes and tests their limits with difficult input. Neither it nor `make verify` starts Wine or Live.
 
