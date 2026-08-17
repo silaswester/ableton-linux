@@ -10,15 +10,16 @@ SERIES="$root/patches/SERIES.sha256"
 say()  { printf '%s\n' "$*"; }
 fail() { printf '!! %s\n' "$*" >&2; exit 1; }
 
-readonly REQUIRED_WINE_TAIL='0098-winex11-suspend-XI-scroll-selection-during-core-drags.patch'
+readonly REQUIRED_WINE_TAIL='0099-user32-Release-drop-target-at-the-end-of-drag_drop_d.patch'
 readonly REQUIRED_PIPEASIO_TAIL='pipeasio/0011-controlpanel-dialog-off-the-host-gui-thread.patch'
 
 check_required_series_tails()
 {
-    local manifest="${1:?series manifest required}" wine_tail pipeasio_tail
+    local manifest="${1:?series manifest required}" entries wine_tail pipeasio_tail
     [ -r "$manifest" ] || fail "series manifest is missing or unreadable: $manifest"
-    wine_tail="$(awk '$2 !~ /^pipeasio\// { print $2 }' "$manifest" | sort | tail -1)"
-    pipeasio_tail="$(awk '$2 ~ /^pipeasio\// { print $2 }' "$manifest" | sort | tail -1)"
+    entries="$(cat "$manifest")"
+    wine_tail="$(printf '%s\n' "$entries" | awk 'index($2, "pipeasio/") != 1 { print $2 }' | sort | tail -1)"
+    pipeasio_tail="$(printf '%s\n' "$entries" | awk 'index($2, "pipeasio/") == 1 { print $2 }' | sort | tail -1)"
     [ "$wine_tail" = "$REQUIRED_WINE_TAIL" ] ||
         fail "Wine series must end at $REQUIRED_WINE_TAIL (found ${wine_tail:-none})"
     [ "$pipeasio_tail" = "$REQUIRED_PIPEASIO_TAIL" ] ||

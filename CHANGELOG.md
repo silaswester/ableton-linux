@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Drag/drop now releases Wine's retained USER32 drop target when a drag is
+  cancelled or after drop processing finishes. This backports Wine commit
+  `8ca473d0c6aa3b2d2711de4b6d24fe2c85fa6c48`; it is a plausible fix for
+  issue 116, but no Live runtime reproduction was available in this change.
 - Link setup now accepts the `sudo` password without showing it before it adds
   a UFW or firewalld rule.
 - Uninstall clears the file types and links it registered. It removed its own
